@@ -1,0 +1,106 @@
+name: Claude Issue Triage
+
+on:
+  issues:
+    types: [opened, edited]
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Run Claude Issue Triage
+        id: claude-triage
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            Repositorio: ${{ github.repository }}
+            Número de issue: ${{ github.event.issue.number }}
+            Evento: ${{ github.event.action }}
+
+            Tu tarea es triar (analizar y etiquetar) el issue de GitHub indicado
+            arriba. No implementes código, no hagas commits, no crees ramas ni
+            abras pull requests: esta tarea es solo de diagnóstico y
+            clasificación, para que el equipo la use después como base para
+            implementar la solución.
+
+            Pasos:
+
+            1. Obtén el contenido actual del issue con:
+               `gh issue view ${{ github.event.issue.number }} --json title,body,labels`
+
+            2. Lee CLAUDE.md y, si hace falta más contexto para entender qué
+               parte del código está involucrada, también README.md y game.js
+               (arquitectura: tablero/board, piezas y rotación, colisiones,
+               wall kicks, bucle de juego, line clearing, puntuación,
+               nivel/velocidad, ghost piece).
+
+            3. Etiquetas: usa exclusivamente esta taxonomía. Si una etiqueta no
+               existe todavía en el repositorio, créala primero con
+               `gh label create "<nombre>" --color <hex> --description "<descripción>" --force`,
+               y luego aplícala con
+               `gh issue edit ${{ github.event.issue.number }} --add-label "<nombre>"`.
+               Si tras una edición del issue alguna etiqueta de esta misma
+               taxonomía ya no corresponde, quítala con `--remove-label`. Nunca
+               toques etiquetas que no estén en esta lista (pueden haber sido
+               puestas manualmente por un mantenedor).
+
+               Tipo (aplica al menos una):
+               - bug (d73a4a) — algo no funciona como se espera
+               - enhancement (a2eeef) — mejora o nueva funcionalidad
+               - question (d876e3) — pregunta o duda de uso
+               - documentation (0075ca) — README/CLAUDE.md u otra documentación
+
+               Área (aplica las que correspondan, puede ser más de una):
+               - area:game-logic (e99695) — reglas del juego, colisiones,
+                 rotación, spawn, líneas, puntuación, niveles (game.js)
+               - area:rendering (fbca04) — dibujo en canvas, ghost piece,
+                 next-piece, colores
+               - area:controls (c5def5) — teclado, pausa, hard/soft drop
+               - area:ui (bfd4f2) — index.html, style.css, overlays, panel
+                 lateral
+               - area:build (fef2c0) — GitHub Actions, workflows,
+                 configuración del repo
+
+               Calidad de la información:
+               - needs-more-info (d4c5f9) — falta información esencial para
+                 reproducir o entender el problema (pasos, navegador,
+                 capturas, comportamiento esperado vs. real)
+
+            4. Publica (o actualiza) un único comentario de diagnóstico con:
+               `gh issue comment ${{ github.event.issue.number }} --edit-last --create-if-none --body "<contenido>"`
+               (esto edita tu comentario anterior si ya existe, o crea uno
+               nuevo la primera vez, evitando duplicados en ediciones
+               sucesivas del issue). El comentario debe estar en el mismo
+               idioma en que está escrito el issue (si no es evidente, usa
+               español) y debe incluir estas secciones:
+
+               ## Diagnóstico
+
+               - **Resumen**: una o dos frases sobre el problema o la
+                 solicitud.
+               - **Área afectada**: archivo(s) y función(es) concretas
+                 relacionadas (p. ej. `game.js: tryRotate()`), basado en la
+                 arquitectura descrita en CLAUDE.md.
+               - **Causa probable / análisis**: por qué crees que ocurre, o
+                 qué implicaría implementar lo pedido.
+               - **Enfoque sugerido**: pasos concretos de alto nivel para
+                 abordar el issue en el código, sin escribir el código
+                 todavía.
+               - **Información faltante** (si aplica): qué datos necesitarías
+                 del reportante para continuar.
+
+            Limítate a etiquetar el issue y publicar/actualizar el comentario
+            de diagnóstico.
+          claude_args: |
+            --allowed-tools "Read,Grep,Glob,Bash(gh issue view *),Bash(gh issue edit *),Bash(gh issue comment *),Bash(gh label list *),Bash(gh label create *)"
