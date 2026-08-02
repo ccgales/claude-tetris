@@ -83,7 +83,10 @@ jobs:
                nuevo la primera vez, evitando duplicados en ediciones
                sucesivas del issue). El comentario debe estar en el mismo
                idioma en que está escrito el issue (si no es evidente, usa
-               español) y debe incluir estas secciones:
+               español), debe estar escrito en formato Markdown válido y bien
+               formado (el que GitHub renderiza en comentarios: encabezados
+               `##`, listas, **negritas**, bloques de código con backticks,
+               etc.) y debe incluir estas secciones:
 
                ## Diagnóstico
 
