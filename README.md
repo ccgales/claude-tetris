@@ -22,6 +22,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [2. `style.css`](#2-stylecss)
     - [3. `game.js`](#3-gamejs)
     - [Flujo del juego](#flujo-del-juego)
+  - [Temas y skins](#temas-y-skins)
   - [Tecnologías](#tecnologías)
   - [Estructura del proyecto](#estructura-del-proyecto)
   - [Personalización](#personalización)
@@ -42,6 +43,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Temas claro/oscuro** para el chrome de la página y **4 skins visuales** (Retro, Neón, Pastel, Pixel art) para el render del tablero, seleccionables sin recargar y persistidas entre sesiones.
 
 ---
 
@@ -97,7 +99,8 @@ El juego se compone de tres archivos que cooperan:
 Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
-- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
+- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza, la lista de controles y un selector `<select id="skin-select">` para elegir la skin visual.
+- Un toggle de tema claro/oscuro (`#theme-toggle`) en la barra de título.
 - Un overlay para los estados **PAUSA** y **GAME OVER**.
 
 ### 2. `style.css`
@@ -117,6 +120,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
 - **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
+- **Skins visuales** (`SKINS`): objeto con 4 skins (`retro`, `neon`, `pastel`, `pixel`); cada una aporta su propia paleta de 9 colores y su propia función `drawBlock`. `drawBlock()` delega siempre en `currentSkin.drawBlock`, así que el tablero, la vista previa y el ghost piece cambian de aspecto sin tocar `draw()`/`drawNext()`. Ver la sección [Temas y skins](#temas-y-skins) para el detalle.
 
 ### Flujo del juego
 
@@ -140,6 +144,44 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 
 ---
 
+## Temas y skins
+
+El juego tiene **dos sistemas de personalización visual independientes**, cada uno con su propia clave de `localStorage`:
+
+| Sistema             | Controla                                                                 | Clave de `localStorage` | UI                            |
+| -------------------- | ------------------------------------------------------------------------ | ------------------------ | ------------------------------ |
+| **Tema** claro/oscuro | El _chrome_ de la página (fondo, texto, overlays, panel) vía variables CSS en `:root` / `[data-theme="light"]`. | `tetris-theme`            | Toggle `#theme-toggle`         |
+| **Skin**              | El render del **canvas** (paleta de colores de las piezas, color de grid, fondo del tablero). | `tetris-skin`             | Selector `#skin-select`        |
+
+**El tema no toca el canvas y la skin no toca el chrome.** Cuando ambos entran en conflicto, la **skin siempre gana**: por ejemplo la skin `neon` fuerza un tablero negro tanto en tema claro como en tema oscuro; el toggle de tema puede cambiarse libremente sin afectar al render del tablero.
+
+Las 4 skins disponibles (definidas en el objeto `SKINS` de `game.js`):
+
+| Skin        | Aspecto                                                                                          |
+| ----------- | ------------------------------------------------------------------------------------------------- |
+| `retro`     | El render original: `fillRect` sólido + banda de highlight semitransparente arriba del bloque.    |
+| `neon`      | Tablero negro, colores saturados con `ctx.shadowBlur = 12` (glow). El `shadowBlur` se resetea a `0` tras cada bloque para no filtrar el glow a lo que se dibuje después. |
+| `pastel`    | Paleta desaturada y esquinas redondeadas vía `ctx.roundRect()` (con fallback a `fillRect()` si el entorno no lo soporta). |
+| `pixel`     | Relleno base + patrón de damero de 3px encima para simular textura pixel art.                     |
+
+Cada entrada de `SKINS` tiene la forma:
+
+```js
+{
+  label: 'Nombre visible',
+  colors: [null, /* 8 colores, uno por pieza I,O,T,S,Z,J,L,N */],
+  boardBg: '#rrggbb',   // fondo del canvas del tablero y de la vista previa
+  grid: '#rrggbb',      // color de las líneas de grid
+  drawBlock(context, x, y, colorIndex, size, alpha) { /* ... */ },
+}
+```
+
+`applySkin(name)` valida el nombre (cae a `retro` si es inválido o no existe), actualiza `currentSkin`, `gridColor` y el fondo del tablero, persiste la elección en `localStorage['tetris-skin']`, y vuelve a llamar a `draw()` + `drawNext()` inmediatamente — el cambio de skin se ve al instante, sin recargar la página. `initSkin()` se llama una sola vez al arrancar, después de `init()`, para restaurar la skin guardada.
+
+**Añadir una skin nueva**: agrega una entrada más a `SKINS` con paleta de 9 colores (índice `0` = `null`) y una función `drawBlock`, y añade su `<option>` correspondiente en el `<select id="skin-select">` de `index.html`.
+
+---
+
 ## Tecnologías
 
 - **HTML5** — marcado y dos elementos `<canvas>` (tablero y vista previa).
@@ -156,9 +198,11 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 
 ```
 03-tetris/
-├── index.html      # Estructura del DOM y canvas
-├── style.css       # Estilos del juego (dark theme)
-├── game.js         # Toda la lógica del Tetris (~300 líneas)
+├── index.html              # Estructura del DOM y canvas
+├── style.css               # Estilos del juego (dark theme + light theme)
+├── game.js                 # Toda la lógica del Tetris, incluidas las skins
+├── tests/
+│   └── smoke-skins.js      # Smoke test del sistema de skins (node:vm, sin dependencias)
 └── README.md
 ```
 
@@ -173,7 +217,8 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 8 colores             |
+| `COLORS`       | Paleta de colores de la skin `retro` (8 colores) | 8 colores       |
+| `SKINS`        | Skins visuales disponibles (`retro`, `neon`, `pastel`, `pixel`), cada una con su paleta de 9 colores, `boardBg`, `grid` y `drawBlock` | 4 skins |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
