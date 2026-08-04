@@ -38,15 +38,28 @@ const scoreEl = document.getElementById('score');
 const linesEl = document.getElementById('lines');
 const levelEl = document.getElementById('level');
 const overlay = document.getElementById('overlay');
+const overlayGameOver = document.getElementById('overlay-gameover');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeToggle = document.getElementById('theme-toggle');
 
+const pauseMenu = document.getElementById('pause-menu');
+const controlsView = document.getElementById('controls-view');
+const resumeBtn = document.getElementById('resume-btn');
+const menuRestartBtn = document.getElementById('menu-restart-btn');
+const controlsBtn = document.getElementById('controls-btn');
+const backBtn = document.getElementById('back-btn');
+const startLevelSelect = document.getElementById('start-level');
+
 const THEME_KEY = 'tetris-theme';
+const START_LEVEL_KEY = 'tetris-start-level';
+const MENU_BLOCK_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'];
 let gridColor = '#22222e';
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let startLevel = 1;
+let pauseView = 'menu'; // 'menu' | 'controls'
 
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
@@ -62,6 +75,33 @@ function initTheme() {
 
 themeToggle.addEventListener('change', () => {
   applyTheme(themeToggle.checked ? 'light' : 'dark');
+});
+
+function loadStartLevel() {
+  const saved = parseInt(localStorage.getItem(START_LEVEL_KEY), 10);
+  startLevel = (Number.isInteger(saved) && saved >= 1 && saved <= 15) ? saved : 1;
+}
+
+function setStartLevel(value) {
+  const v = parseInt(value, 10);
+  if (!Number.isInteger(v) || v < 1 || v > 15) return;
+  startLevel = v;
+  localStorage.setItem(START_LEVEL_KEY, String(startLevel));
+}
+
+function populateStartLevelSelect() {
+  startLevelSelect.innerHTML = '';
+  for (let i = 1; i <= 15; i++) {
+    const opt = document.createElement('option');
+    opt.value = String(i);
+    opt.textContent = String(i);
+    startLevelSelect.appendChild(opt);
+  }
+  startLevelSelect.value = String(startLevel);
+}
+
+startLevelSelect.addEventListener('change', () => {
+  setStartLevel(startLevelSelect.value);
 });
 
 function createBoard() {
@@ -128,7 +168,7 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
+    level = startLevel + Math.floor(lines / 10);
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     updateHUD();
   }
@@ -250,21 +290,49 @@ function endGame() {
   animId = null;
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
-  overlay.classList.remove('hidden');
+  updateOverlayViews();
+}
+
+function setHidden(el, hidden) {
+  if (hidden) el.classList.add('hidden');
+  else el.classList.remove('hidden');
+}
+
+function updateOverlayViews() {
+  const showOverlay = gameOver || paused;
+  setHidden(overlay, !showOverlay);
+  setHidden(overlayGameOver, !gameOver);
+  const showMenu = paused && !gameOver && pauseView === 'menu';
+  const showControls = paused && !gameOver && pauseView === 'controls';
+  setHidden(pauseMenu, !showMenu);
+  setHidden(controlsView, !showControls);
 }
 
 function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    pauseView = 'menu';
     lastTime = performance.now();
+    updateOverlayViews();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    pauseView = 'menu';
+    updateOverlayViews();
   }
+}
+
+function showControlsView() {
+  if (!paused || gameOver) return;
+  pauseView = 'controls';
+  updateOverlayViews();
+}
+
+function backToPauseMenu() {
+  pauseView = 'menu';
+  updateOverlayViews();
 }
 
 function loop(ts) {
@@ -295,23 +363,32 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  level = startLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  pauseView = 'menu';
+  dropInterval = Math.max(100, 1000 - (startLevel - 1) * 90);
   dropAccum = 0;
   lastTime = performance.now();
   next = randomPiece();
   spawn();
   updateHUD();
-  overlay.classList.add('hidden');
+  updateOverlayViews();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
   if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (e.code === 'Escape') {
+    if (paused && !gameOver && pauseView === 'controls') backToPauseMenu();
+    else togglePause();
+    return;
+  }
+  if (paused || gameOver) {
+    if (MENU_BLOCK_KEYS.includes(e.code)) e.preventDefault();
+    return;
+  }
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -335,6 +412,14 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+menuRestartBtn.addEventListener('click', init);
+resumeBtn.addEventListener('click', () => {
+  if (paused && !gameOver) togglePause();
+});
+controlsBtn.addEventListener('click', showControlsView);
+backBtn.addEventListener('click', backToPauseMenu);
 
+loadStartLevel();
+populateStartLevelSelect();
 initTheme();
 init();
