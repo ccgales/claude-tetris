@@ -18,6 +18,9 @@
   --btn-bg: #7aa2f7;
   --btn-text: #0f0f17;
   --btn-hover: #9bbdff;
+  --highlight-bg: rgba(122, 162, 247, 0.25);
+  --secondary-btn-text: #aaa;
+  --secondary-btn-hover-bg: #22223a;
 }
 
 [data-theme="light"] {
@@ -40,6 +43,9 @@
   --btn-bg: #3a5fcc;
   --btn-text: #ffffff;
   --btn-hover: #5a7fe0;
+  --highlight-bg: rgba(58, 95, 204, 0.15);
+  --secondary-btn-text: #5a5a6a;
+  --secondary-btn-hover-bg: #e4e4ef;
 }
 
 *, *::before, *::after {
@@ -249,4 +255,137 @@ kbd {
 
 #restart-btn:hover {
   background: var(--btn-hover);
+}
+
+/* ---- Récords / tabla de puntuaciones ---- */
+.overlay-box {
+  max-width: 260px;
+  width: 100%;
+}
+
+.scores-table {
+  width: 100%;
+  align-self: stretch;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.scores-table.hidden {
+  display: none;
+}
+
+.scores-table th {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--label-color);
+  font-weight: 600;
+  text-align: left;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--board-border);
+}
+
+.scores-table td {
+  padding: 4px 6px;
+  color: var(--text);
+  border-bottom: 1px solid var(--board-border);
+}
+
+.scores-table tbody tr.highlight {
+  background: var(--highlight-bg);
+}
+
+.scores-table tbody tr.highlight td {
+  color: var(--value-color);
+  font-weight: 700;
+}
+
+.scores-heading {
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--label-color);
+  font-weight: 600;
+}
+
+.global-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-self: stretch;
+  font-size: 12px;
+  color: var(--control-text);
+}
+
+.global-stats strong {
+  color: var(--value-color);
+}
+
+.save-score-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  align-self: stretch;
+}
+
+.save-score-form.hidden {
+  display: none;
+}
+
+#player-name {
+  flex: 1;
+  min-width: 0;
+  background: var(--kbd-bg);
+  border: 1px solid var(--kbd-border);
+  color: var(--text);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+
+#save-score-btn {
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  border: none;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  transition: background 0.15s;
+}
+
+#save-score-btn:hover {
+  background: var(--btn-hover);
+}
+
+.secondary-btn {
+  margin-top: 4px;
+  background: transparent;
+  color: var(--secondary-btn-text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 6px;
+  padding: 8px 20px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.secondary-btn:hover {
+  background: var(--secondary-btn-hover-bg);
+  color: var(--text);
+}
+
+/* ---- Pantalla de inicio ---- */
+.start-box {
+  max-width: 280px;
+}
+
+.game-title-small {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 6px;
+  color: var(--title-color);
+  text-shadow: 0 0 16px var(--title-shadow);
 }

@@ -33,6 +33,11 @@
         </div>
 
         <div class="panel-section">
+          <span class="label">COMBO</span>
+          <span class="value" id="combo">0</span>
+        </div>
+
+        <div class="panel-section">
           <span class="label">NEXT</span>
           <canvas id="next-canvas" width="120" height="120"></canvas>
         </div>
@@ -54,7 +59,36 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <div id="save-score-form" class="save-score-form hidden">
+          <input id="player-name" maxlength="10" placeholder="TU NOMBRE" autocomplete="off" />
+          <button id="save-score-btn">Guardar</button>
+        </div>
+        <table class="scores-table hidden" id="overlay-scores-table">
+          <thead>
+            <tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Líneas</th></tr>
+          </thead>
+          <tbody id="overlay-scores-body"></tbody>
+        </table>
         <button id="restart-btn">Reiniciar</button>
+      </div>
+    </div>
+
+    <div id="start-screen" class="overlay">
+      <div class="overlay-box start-box">
+        <p class="game-title-small">TETRIS</p>
+        <p class="scores-heading">Mejores puntuaciones</p>
+        <table class="scores-table">
+          <thead>
+            <tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Líneas</th></tr>
+          </thead>
+          <tbody id="start-scores-body"></tbody>
+        </table>
+        <div class="global-stats">
+          <span>Mejor combo: <strong id="start-best-combo">0</strong></span>
+          <span>Máx. líneas: <strong id="start-max-lines">0</strong></span>
+        </div>
+        <button id="play-btn">JUGAR</button>
+        <button id="reset-records-btn" class="secondary-btn">Resetear récords</button>
       </div>
     </div>
   </div>
